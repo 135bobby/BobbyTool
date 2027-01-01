@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#06080c"><meta name="referrer" content="no-referrer"><title>BobbyTool · BIOS-Anleitung</title>
+<style>
+:root{--a:#22e6d3;--muted:#9fb0c8;--line:rgba(255,255,255,.1)}
+*{box-sizing:border-box;margin:0}
+body{font-family:Inter,"Segoe UI",system-ui,sans-serif;color:#eaf1fb;background:#06080c radial-gradient(90% 50% at 100% 0,rgba(34,230,211,.22),transparent 60%) fixed;line-height:1.55;padding:18px 16px calc(40px + env(safe-area-inset-bottom))}
+main{max-width:640px;margin:0 auto}
+.card{border-radius:22px;padding:18px;margin-top:14px;background:radial-gradient(120% 110% at 100% 0,color-mix(in srgb,var(--c,var(--a)) 18%,transparent),transparent 62%),rgba(16,22,36,.92);border:1px solid color-mix(in srgb,var(--c,var(--a)) 28%,var(--line));border-top:3px solid var(--c,var(--a))}
+h1,h2{font-style:italic;font-weight:900;text-transform:uppercase;line-height:1.12}
+h1{font-size:32px}h2{font-size:19px}
+small.over{display:block;font-size:11px;font-weight:800;letter-spacing:.2em;color:var(--c,var(--a));text-transform:uppercase;margin-bottom:5px}
+p{margin-top:8px}.muted{color:var(--muted);font-size:14px}
+.top{position:sticky;top:8px;z-index:2;display:flex;align-items:center;gap:14px;margin-top:14px;padding:12px 16px;border-radius:18px;background:rgba(9,13,22,.96);border:1px solid var(--line)}
+.ring{--v:0;flex:none;width:46px;height:46px;border-radius:50%;padding:4px;background:conic-gradient(var(--a) calc(var(--v)*1%),rgba(255,255,255,.12) 0)}
+.ring b{display:grid;place-items:center;height:100%;border-radius:50%;background:#090d16;font-size:12px}
+.path{margin-top:12px;padding:10px 12px;border-radius:12px;background:#04070c;border:1px solid var(--line);font:600 14px ui-monospace,Consolas,monospace;color:var(--c,var(--a));overflow-wrap:anywhere}
+details{margin-top:10px}summary{cursor:pointer;font-weight:700;font-size:14px;padding:6px 0}
+ol{padding-left:20px;margin-top:4px}li{margin-top:5px;font-size:14px}
+.tag{display:inline-block;margin-top:8px;padding:2px 10px;border-radius:20px;font-size:12px;font-weight:700;background:rgba(255,176,32,.16);color:#ffc55c}
+.tag.ok{background:rgba(80,245,143,.14);color:#66f5a0}
+.done{display:flex;align-items:center;gap:12px;width:100%;margin-top:14px;padding:13px 16px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:inherit;font:700 15px inherit;font-family:inherit;cursor:pointer}
+.done i{width:22px;height:22px;border-radius:7px;border:2px solid var(--muted);display:grid;place-items:center;font-style:normal;flex:none}
+.card.is-done{--c:#50f58f}.card.is-done .done i{background:#50f58f;border-color:#50f58f;color:#04140a}.card.is-done .done i::after{content:'✓';font-weight:900}
+.boards{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.boards button{padding:9px 16px;border-radius:20px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:inherit;font:700 14px inherit;font-family:inherit}.boards button.on{background:var(--a);color:#03120f}
+</style></head><body><main id="m"></main>
+<script>
+'use strict';
+const q = new URLSearchParams(location.hash.slice(1));
+const V = [[/micro-star|msi/i, 'MSI', 'Entf drücken, dann F7'], [/asus/i, 'ASUS', 'Entf drücken, dann F7'], [/gigabyte/i, 'Gigabyte', 'Entf drücken, dann F2'], [/asrock/i, 'ASRock', 'Entf oder F2 drücken']];
+const board = (q.get('b') || '').slice(0, 80), cpu = (q.get('c') || '').slice(0, 80);
+let v = V.findIndex(x => x[0].test(board));
+const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.filter(k => k !== null && k !== undefined && k !== false)); return e; };
+const key = 'bt-guide|' + board;
+let done = {}; try { done = JSON.parse(localStorage.getItem(key) || '{}'); } catch (e) {}
+function steps() {
+  const amd = /AMD|Ryzen/i.test(cpu), intel = /Intel|Core/i.test(cpu), x3d = /X3D/i.test(cpu), P = a => v < 0 ? 'Im Handbuch deines Boards nachsehen' : a[v];
+  return [
+    {id: 'xmp', c: '#22e6d3', t: 'RAM-Profil einschalten', why: 'Ohne Profil läuft dein Arbeitsspeicher langsamer, als er verkauft wurde. Das bringt meist den größten Unterschied.',
+      path: P(['OC → A-XMP / EXPO', 'Ai Tweaker → Ai Overclock Tuner', 'Tweaker → XMP / EXPO Profile', 'OC Tweaker → XMP / EXPO']), how: ['Den Eintrag XMP, EXPO oder D.O.C.P. suchen.', '„Profil 1“ auswählen.', 'Sonst nichts ändern.'],
+      check: 'In Windows: Task-Manager → Leistung → Arbeitsspeicher. Die Geschwindigkeit sollte jetzt zum Aufdruck deiner Riegel passen.', tag: q.get('x') === '1' ? ['Bei dir noch aus', ''] : q.get('x') === '0' ? ['Wirkt bei dir schon aktiv', 'ok'] : null},
+    {id: 'rebar', c: '#4ea1ff', t: 'Resizable BAR', why: 'Der Prozessor darf auf den ganzen Grafikspeicher zugreifen. In manchen Spielen gibt das mehr FPS, in anderen nichts.',
+      path: P(['Settings → Advanced → PCIe Sub-system Settings', 'Advanced → PCI Subsystem Settings', 'Settings → IO Ports', 'Advanced → PCI Configuration']), how: ['Above 4G Decoding auf „Enabled“.', 'Re-Size BAR Support auf „Enabled“ oder „Auto“.', 'Falls verlangt: CSM ausschalten. Das geht nur, wenn Windows im UEFI-Modus installiert ist.'],
+      check: 'Nur mit passender Grafikkarte (bei NVIDIA ab RTX 30). NVIDIA-Systemsteuerung → Systeminformationen → Resizable BAR.'},
+    {id: 'fan', c: '#9b6bff', t: 'Lüfterkurve', why: 'Ein heißer Prozessor taktet herunter. Unter Last sollte er möglichst unter 80 °C bleiben.',
+      path: P(['Hardware Monitor', 'Monitor → Q-Fan Configuration', 'Smart Fan', 'H/W Monitor → Fan Tuning']), how: ['CPU-Lüfter auswählen.', 'Ab etwa 70 °C die Drehzahl deutlich anheben.', 'Ruhig darf er darunter trotzdem sein.'], check: 'Beim Spielen in BobbyTool unter „Live-Telemetrie“ auf die Temperatur achten.'},
+    amd ? {id: 'uv', c: '#ffb020', t: 'Curve Optimizer (Undervolting)', why: 'Etwas weniger Spannung macht den Prozessor kühler, er hält seinen Takt dann länger. Freiwillig.' + (x3d ? ' Bei X3D nur, wenn dein BIOS es anbietet.' : ''),
+      path: P(['OC → Advanced CPU Configuration → AMD Overclocking', 'Advanced → AMD Overclocking', 'Settings → AMD Overclocking', 'Advanced → AMD Overclocking']), how: ['PBO auf „Advanced“.', 'Curve Optimizer: All Cores, Vorzeichen „Negative“, Wert 10.', 'Danach testen. Bei Abstürzen auf 5 verringern oder ausschalten.'], check: 'Stabilität testen, zum Beispiel mit OCCT, und ein paar Tage normal spielen.'}
+      : intel ? {id: 'uv', c: '#ffb020', t: 'Intel Standardwerte', why: 'Besonders bei Core der 13. und 14. Generation zählen ein aktuelles BIOS und die Vorgaben von Intel für die Haltbarkeit.',
+      path: P(['OC', 'Ai Tweaker', 'Tweaker', 'OC Tweaker']), how: ['BIOS auf den neuesten Stand bringen (Anleitung des Herstellers).', '„Intel Default Settings“ auswählen.'], check: 'Nach dem Neustart läuft Windows wie gewohnt.'} : null,
+    {id: 'timing', c: '#ff6b7a', t: 'RAM-Timings', why: 'Nur für Fortgeschrittene. Wer unsicher ist, überspringt diesen Schritt.',
+      path: P(['OC → Advanced DRAM Configuration', 'Ai Tweaker → DRAM Timing Control', 'Tweaker → Advanced Memory Settings', 'OC Tweaker → DRAM Timing']), how: ['Alte Werte fotografieren.', 'Immer nur einen Wert ändern.', 'Jedes Mal auf Stabilität testen.'], check: 'Ein Fehler im Speichertest heißt: zurück zum alten Wert.'},
+    {id: 'sec', c: '#50f58f', t: 'Secure Boot und TPM anlassen', why: 'Valorant und FACEIT können beides verlangen. Nicht ausschalten.',
+      path: P(['Settings → Security', 'Boot → Secure Boot', 'Boot → Secure Boot', 'Security → Secure Boot']), how: ['Prüfen, dass Secure Boot „Enabled“ ist.', 'TPM (AMD fTPM oder Intel PTT) auf „Enabled“ lassen.'], check: 'In BobbyTool unter „Turnier-Check“.', tag: q.get('s') === '1' ? ['Secure Boot ist an', 'ok'] : q.get('s') === '0' ? ['Secure Boot ist bei dir aus', ''] : null}
+  ].filter(Boolean);
+}
+function draw() {
+  const list = steps(), n = list.filter(s => done[s.id]).length, m = document.getElementById('m');
+  const ring = el('div', 'ring', el('b', '', n + '/' + list.length)); ring.style.setProperty('--v', n / list.length * 100);
+  m.replaceChildren(
+    el('section', 'card', el('small', 'over', 'BobbyTool · Esport'), el('h1', '', 'Dein BIOS-Plan'), el('p', 'muted', board || 'Wähle unten den Hersteller deines Mainboards.'), cpu ? el('p', 'muted', cpu) : null,
+      V.some(x => x[0].test(board)) ? null : el('div', 'boards', ...V.map((x, i) => { const b = el('button', i === v ? 'on' : '', x[1]); b.onclick = () => { v = i; draw(); }; return b; }))),
+    el('div', 'top', ring, el('div', '', el('b', '', n === list.length ? 'Alles erledigt' : 'Schritt für Schritt'), el('div', 'muted', 'Dein Haken bleibt auf diesem Handy gespeichert.'))),
+    el('section', 'card', el('small', 'over', 'Bevor du anfängst'), el('h2', '', 'So kommst du ins BIOS'), el('p', '', 'PC neu starten und sofort mehrmals die Taste drücken: ' + (v < 0 ? 'meist Entf oder F2.' : V[v][2] + '.')),
+      el('p', 'muted', 'Fotografiere jeden Wert, bevor du ihn änderst. Menünamen können je nach BIOS-Version abweichen.')),
+    ...list.map((s, i) => {
+      const card = el('section', 'card' + (done[s.id] ? ' is-done' : ''), el('small', 'over', 'Schritt ' + (i + 1)), el('h2', '', s.t), s.tag ? el('span', 'tag ' + s.tag[1], s.tag[0]) : null, el('p', '', s.why), el('div', 'path', s.path));
+      card.style.setProperty('--c', done[s.id] ? '#50f58f' : s.c);
+      const d = el('details', '', el('summary', '', 'So geht’s'), el('ol', '', ...s.how.map(x => el('li', '', x))), el('p', 'muted', 'Prüfen: ' + s.check)); d.open = !done[s.id];
+      const b = el('button', 'done', el('i'), done[s.id] ? 'Erledigt' : 'Als erledigt markieren'); b.type = 'button';
+      b.onclick = () => { done[s.id] = !done[s.id]; try { localStorage.setItem(key, JSON.stringify(done)); } catch (e) {} draw(); };
+      card.append(d, b); return card;
+    }),
+    el('section', 'card', el('small', 'over', 'Zum Schluss'), el('h2', '', 'Speichern mit F10'), el('p', '', 'Bestätigen, dann startet der PC neu.'), el('p', 'muted', 'Startet er nicht mehr richtig: PC ausschalten und einen CMOS-Reset nach dem Handbuch machen. Damit sind alle BIOS-Werte wieder auf Standard.')));
+}
+draw();
+</script></body></html>
